@@ -1,0 +1,33 @@
+streamlit
+google-generativeai
+langchain
+langchain-community
+langchain-text-splitters
+chroma
+pypdf
+numpy
+langchain-google-genai
+docling
+qdrant-client
+langchain-qdrant
+fastapi
+uvicorn
+dotenv
+python-dotenv
+pydantic
+langchain-ollama 
+langchain-chroma
+chromadb
+
+# npm init -y
+# npm i express cors axios body-parser libphonenumber-js zod 
+
+# html start
+# npm start
+
+ # "scripts": {
+#     "start": "node server.js"
+#   },
+
+# rag_start
+# python -m uvicorn rag_service:app --host 127.0.0.1 --port 8000 --reloa

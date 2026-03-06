@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>RAG Assistant</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --brand: #60a5fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: linear-gradient(120deg, #0b1022, #0f172a);
+      color: var(--text);
+      min-height: 100vh; display: grid; place-items: center;
+    }
+    .app {
+      width: min(1000px, 92vw);
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px; padding: 24px; backdrop-filter: blur(8px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    /* ---------- Step 1: Selector ---------- */
+    .selector {
+      display: grid; gap: 16px; place-items: center; padding: 24px 10px;
+    }
+    .selector h1 { margin: 0 0 8px; font-size: 20px; }
+    .selector p { margin: 0 0 14px; color: var(--muted); }
+    .choices { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+    .choice-btn {
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text); background: #0b1220;
+      padding: 16px 20px; border-radius: 12px; cursor: pointer;
+      font-size: 16px; font-weight: 700;
+      transition: all .2s ease; min-width: 200px;
+      text-align: center;
+    }
+    .choice-btn:hover { border-color: var(--brand); transform: translateY(-1px); }
+
+    /* ---------- Step 2: Chat ---------- */
+    .chat {
+      display: none; /* hidden until a category is selected */
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+    }
+    .title { font-weight: 700; font-size: 18px; letter-spacing: 0.2px; }
+    .badge {
+      background: #122033; border: 1px solid rgba(255,255,255,0.08);
+      padding: 6px 10px; border-radius: 999px; color: #cbd5e1; font-size: 12px;
+    }
+    .ask {
+      display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; margin: 10px 0 12px;
+    }
+    textarea {
+      width: 100%; min-height: 90px; resize: vertical;
+      background: #0b1220; color: var(--text);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 12px 14px; outline: none; font-size: 14px;
+    }
+    textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(96,165,250,0.15); }
+    .ask button {
+      height: 40px; padding: 0 16px; border-radius: 10px; font-weight: 700;
+      border: none; background: var(--brand); color: #0b1022; cursor: pointer; transition: .2s;
+    }
+    .ask button:hover { transform: translateY(-1px); filter: brightness(1.03); }
+    .meta { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 12px; }
+    .meta input {
+      width:60px;background:#0b1220;color:#e5e7eb;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:2px 6px
+    }
+
+    .result {
+      background: #0b1220; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 14px; margin-top: 10px; display: none;
+    }
+    .answer { white-space: pre-wrap; line-height: 1.5; font-size: 14px; }
+    .sources { margin-top: 10px; border-top: 1px dashed rgba(255,255,255,0.08); padding-top: 8px; }
+    .chip {
+      display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; border-radius: 999px;
+      background: #122033; border: 1px solid rgba(255,255,255,0.08); margin: 4px 8px 0 0; color: #cbd5e1;
+      max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px;
+    }
+    .muted { color: var(--muted); }
+    .footer { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Step 1: Category Selector -->
+    <section id="selector" class="selector">
+      <h1>Choose Knowledge Base</h1>
+      <p>Select a category to continue</p>
+      <div class="choices">
+        <button class="choice-btn" data-kb="policies">Policies</button>
+        <button class="choice-btn" data-kb="manuals">User Manuals</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Chat Window (hidden until a choice is made) -->
+    <section id="chat" class="chat">
+      <div class="header">
+        <div class="title">📚 Local RAG (Ollama + Chroma)</div>
+        <!-- Shows the chosen KB and never shows the selector again -->
+        <div class="badge">KB: <span id="kbBadgeHeader">policies</span></div>
+      </div>
+
+      <div class="meta">
+        <div>Top‑k: <input id="topK" type="number" min="1" max="15" value="6" /></div>
+        <div class="muted">Press <strong>Ctrl/Cmd + Enter</strong> to ask</div>
+      </div>
+
+      <div class="ask">
+        <textarea id="question" placeholder="Ask your question…"></textarea>
+        <button id="askBtn">Ask</button>
+      </div>
+
+      <div id="output" class="result">
+        <div class="muted">Answer</div>
+        <div id="answer" class="answer"></div>
+
+        <div class="sources">
+          <div class="muted">Sources</div>
+          <div id="sources"></div>
+        </div>
+
+        <div class="footer" id="kbBadgeFoot"></div>
+      </div>
+    </section>
+  </div>
+
+ <script src="app.js"></script>
+</body>
+</html>
